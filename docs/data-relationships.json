@@ -17,6 +17,11 @@
           "columns": ["name"],
           "unique": true,
           "rationale": "Enforce platform-wide unique organisation names"
+        },
+        {
+          "name": "idx_organisations_deleted",
+          "columns": ["deletedAt"],
+          "rationale": "Soft-delete filter for organisation listing and cleanup"
         }
       ],
       "serviceFile": "server/services/organisations.service.ts"
@@ -317,6 +322,11 @@
           "name": "idx_processingjobs_triggered_by",
           "columns": ["triggeredByUserId", "deletedAt"],
           "rationale": "Audit lookup: jobs triggered by user"
+        },
+        {
+          "name": "idx_processingjobs_started",
+          "columns": ["startedAt", "status"],
+          "rationale": "Find running jobs by start time for monitoring and timeout detection"
         }
       ],
       "requiredFiltering": [
