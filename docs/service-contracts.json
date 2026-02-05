@@ -42,6 +42,7 @@
         "routeArgs": ["req.body.email", "req.body.password", "req.body.name", "req.body.organisationName"],
         "purpose": "register",
         "authRequired": false,
+        "public": true,
         "rbac": null,
         "fileUpload": false,
         "acceptsBody": true,
@@ -63,7 +64,8 @@
         "authRequired": false,
         "rbac": null,
         "fileUpload": false,
-        "acceptsBody": true
+        "acceptsBody": true,
+        "responseTokenPath": ".accessToken"
       }
     },
     {
@@ -356,6 +358,8 @@
       "status": "required",
       "routeFile": "server/routes/dataSources.routes.ts",
       "middleware": ["authenticate", "validateProjectAccess", "multerUpload"],
+      "allowedMimeTypes": ["text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/json"],
+      "maxSizeMb": 50,
       "serviceContract": {
         "serviceFile": "server/services/dataSources.service.ts",
         "methodName": "uploadDataSource",
