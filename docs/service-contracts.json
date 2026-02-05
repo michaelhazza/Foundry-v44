@@ -1,0 +1,897 @@
+{
+  "$schema": "service-contracts-v2",
+  "routeConvention": "tokenScoped",
+  "paginationStrategy": "rootInheritance",
+  "deferredRouteHandling": "excludeFromRegistration",
+  "pagination": {
+    "maxPageSize": 100,
+    "defaultPageSize": 20,
+    "enforcement": "clamp",
+    "configSource": "MAX_PAGE_SIZE default 100"
+  },
+  "endpointExclusions": [],
+  "endpoints": [
+    {
+      "path": "/health",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/health.routes.ts",
+      "middleware": [],
+      "serviceContract": {
+        "serviceFile": "server/services/health.service.ts",
+        "methodName": "checkHealth",
+        "signature": "checkHealth()",
+        "routeArgs": [],
+        "purpose": "healthCheck",
+        "authRequired": false,
+        "rbac": null,
+        "fileUpload": false,
+        "notes": "Infrastructure endpoint - no auth, no tenant scope"
+      }
+    },
+    {
+      "path": "/api/auth/register",
+      "method": "POST",
+      "status": "required",
+      "routeFile": "server/routes/auth.routes.ts",
+      "middleware": ["validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/auth.service.ts",
+        "methodName": "register",
+        "signature": "register(email, password, name, organisationName)",
+        "routeArgs": ["req.body.email", "req.body.password", "req.body.name", "req.body.organisationName"],
+        "purpose": "register",
+        "authRequired": false,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": true,
+        "notes": "Creates new organisation and admin user. Used for initial setup only - subsequent users added via invite."
+      }
+    },
+    {
+      "path": "/api/auth/login",
+      "method": "POST",
+      "status": "required",
+      "routeFile": "server/routes/auth.routes.ts",
+      "middleware": ["validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/auth.service.ts",
+        "methodName": "login",
+        "signature": "login(email, password)",
+        "routeArgs": ["req.body.email", "req.body.password"],
+        "purpose": "login",
+        "authRequired": false,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": true
+      }
+    },
+    {
+      "path": "/api/auth/logout",
+      "method": "POST",
+      "status": "required",
+      "routeFile": "server/routes/auth.routes.ts",
+      "middleware": ["authenticate"],
+      "serviceContract": {
+        "serviceFile": "server/services/auth.service.ts",
+        "methodName": "logout",
+        "signature": "logout(userId)",
+        "routeArgs": ["req.user.id"],
+        "purpose": "logout",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": false
+      }
+    },
+    {
+      "path": "/api/auth/refresh",
+      "method": "POST",
+      "status": "required",
+      "routeFile": "server/routes/auth.routes.ts",
+      "middleware": [],
+      "serviceContract": {
+        "serviceFile": "server/services/auth.service.ts",
+        "methodName": "refreshToken",
+        "signature": "refreshToken(refreshToken)",
+        "routeArgs": ["req.cookies.refreshToken"],
+        "purpose": "refreshToken",
+        "authRequired": false,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": false,
+        "notes": "Reads refresh token from HTTP-only cookie, not body"
+      }
+    },
+    {
+      "path": "/api/auth/me",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/auth.routes.ts",
+      "middleware": ["authenticate"],
+      "serviceContract": {
+        "serviceFile": "server/services/auth.service.ts",
+        "methodName": "getCurrentUser",
+        "signature": "getCurrentUser(userId)",
+        "routeArgs": ["req.user.id"],
+        "purpose": "currentUser",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/organisation",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/organisation.routes.ts",
+      "middleware": ["authenticate"],
+      "serviceContract": {
+        "serviceFile": "server/services/organisations.service.ts",
+        "methodName": "getOrganisation",
+        "signature": "getOrganisation(organisationId)",
+        "routeArgs": ["req.user.organisationId"],
+        "purpose": "getOrganisation",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "notes": "Token-scoped: organisation derived from authenticated user"
+      }
+    },
+    {
+      "path": "/api/organisation",
+      "method": "PATCH",
+      "status": "required",
+      "routeFile": "server/routes/organisation.routes.ts",
+      "middleware": ["authenticate", "requireRole", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/organisations.service.ts",
+        "methodName": "updateOrganisation",
+        "signature": "updateOrganisation(organisationId, updates)",
+        "routeArgs": ["req.user.organisationId", "req.body"],
+        "purpose": "updateOrganisation",
+        "authRequired": true,
+        "rbac": "admin",
+        "fileUpload": false,
+        "acceptsBody": true,
+        "notes": "Supports allowedMutations: rename, viewDetails per scope-manifest"
+      }
+    },
+    {
+      "path": "/api/users",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/users.routes.ts",
+      "middleware": ["authenticate", "requireRole"],
+      "serviceContract": {
+        "serviceFile": "server/services/users.service.ts",
+        "methodName": "listUsers",
+        "signature": "listUsers(organisationId, pagination)",
+        "routeArgs": ["req.user.organisationId", "req.query"],
+        "purpose": "listUsers",
+        "authRequired": true,
+        "rbac": "admin",
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/users",
+      "method": "POST",
+      "status": "required",
+      "routeFile": "server/routes/users.routes.ts",
+      "middleware": ["authenticate", "requireRole", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/users.service.ts",
+        "methodName": "inviteUser",
+        "signature": "inviteUser(organisationId, email, role)",
+        "routeArgs": ["req.user.organisationId", "req.body.email", "req.body.role"],
+        "purpose": "inviteUser",
+        "authRequired": true,
+        "rbac": "admin",
+        "fileUpload": false,
+        "acceptsBody": true,
+        "notes": "Invite-only model per onboarding.model in scope-manifest"
+      }
+    },
+    {
+      "path": "/api/users/:userId",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/users.routes.ts",
+      "middleware": ["authenticate"],
+      "serviceContract": {
+        "serviceFile": "server/services/users.service.ts",
+        "methodName": "getUser",
+        "signature": "getUser(organisationId, userId)",
+        "routeArgs": ["req.user.organisationId", "req.params.userId"],
+        "purpose": "getUser",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/users/:userId",
+      "method": "PATCH",
+      "status": "required",
+      "routeFile": "server/routes/users.routes.ts",
+      "middleware": ["authenticate", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/users.service.ts",
+        "methodName": "updateUser",
+        "signature": "updateUser(organisationId, userId, requestingUserId, requestingUserRole, updates)",
+        "routeArgs": ["req.user.organisationId", "req.params.userId", "req.user.id", "req.user.role", "req.body"],
+        "purpose": "updateUser",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": true,
+        "notes": "Users can update own profile; admins can update any user in org. Service enforces permissions."
+      }
+    },
+    {
+      "path": "/api/users/:userId",
+      "method": "DELETE",
+      "status": "required",
+      "routeFile": "server/routes/users.routes.ts",
+      "middleware": ["authenticate", "requireRole"],
+      "serviceContract": {
+        "serviceFile": "server/services/users.service.ts",
+        "methodName": "deleteUser",
+        "signature": "deleteUser(organisationId, userId)",
+        "routeArgs": ["req.user.organisationId", "req.params.userId"],
+        "purpose": "deleteUser",
+        "authRequired": true,
+        "rbac": "admin",
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/projects.routes.ts",
+      "middleware": ["authenticate"],
+      "serviceContract": {
+        "serviceFile": "server/services/projects.service.ts",
+        "methodName": "listProjects",
+        "signature": "listProjects(organisationId, pagination)",
+        "routeArgs": ["req.user.organisationId", "req.query"],
+        "purpose": "listProjects",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects",
+      "method": "POST",
+      "status": "required",
+      "routeFile": "server/routes/projects.routes.ts",
+      "middleware": ["authenticate", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/projects.service.ts",
+        "methodName": "createProject",
+        "signature": "createProject(organisationId, userId, name)",
+        "routeArgs": ["req.user.organisationId", "req.user.id", "req.body.name"],
+        "purpose": "createProject",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": true
+      }
+    },
+    {
+      "path": "/api/projects/:projectId",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/projects.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/projects.service.ts",
+        "methodName": "getProject",
+        "signature": "getProject(organisationId, projectId)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId"],
+        "purpose": "getProject",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId",
+      "method": "PATCH",
+      "status": "required",
+      "routeFile": "server/routes/projects.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/projects.service.ts",
+        "methodName": "updateProject",
+        "signature": "updateProject(organisationId, projectId, updates)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.body"],
+        "purpose": "updateProject",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": true
+      }
+    },
+    {
+      "path": "/api/projects/:projectId",
+      "method": "DELETE",
+      "status": "required",
+      "routeFile": "server/routes/projects.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/projects.service.ts",
+        "methodName": "deleteProject",
+        "signature": "deleteProject(organisationId, projectId)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId"],
+        "purpose": "deleteProject",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/data-sources",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/dataSources.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/dataSources.service.ts",
+        "methodName": "listDataSources",
+        "signature": "listDataSources(organisationId, projectId, pagination)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.query"],
+        "purpose": "listDataSources",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/data-sources/upload",
+      "method": "POST",
+      "status": "required",
+      "routeFile": "server/routes/dataSources.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess", "multerUpload"],
+      "serviceContract": {
+        "serviceFile": "server/services/dataSources.service.ts",
+        "methodName": "uploadDataSource",
+        "signature": "uploadDataSource(organisationId, projectId, userId, file, name)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.user.id", "req.file", "req.body.name"],
+        "purpose": "uploadDataSource",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": true,
+        "allowedMimeTypes": ["text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/json"],
+        "maxSizeMb": 50,
+        "configSource": "MAX_UPLOAD_SIZE_MB default 50",
+        "acceptsBody": true
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/data-sources/api-connection",
+      "method": "POST",
+      "status": "required",
+      "routeFile": "server/routes/dataSources.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/dataSources.service.ts",
+        "methodName": "createApiConnection",
+        "signature": "createApiConnection(organisationId, projectId, userId, name, provider, apiConfig)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.user.id", "req.body.name", "req.body.provider", "req.body.apiConfig"],
+        "purpose": "createApiConnection",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": true,
+        "notes": "MVP supports Teamwork Desk API connector per entityContracts.dataSources"
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/data-sources/:dataSourceId",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/dataSources.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/dataSources.service.ts",
+        "methodName": "getDataSource",
+        "signature": "getDataSource(organisationId, projectId, dataSourceId)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.dataSourceId"],
+        "purpose": "getDataSource",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/data-sources/:dataSourceId",
+      "method": "PATCH",
+      "status": "required",
+      "routeFile": "server/routes/dataSources.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/dataSources.service.ts",
+        "methodName": "updateDataSource",
+        "signature": "updateDataSource(organisationId, projectId, dataSourceId, updates)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.dataSourceId", "req.body"],
+        "purpose": "updateDataSource",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": true
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/data-sources/:dataSourceId",
+      "method": "DELETE",
+      "status": "required",
+      "routeFile": "server/routes/dataSources.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/dataSources.service.ts",
+        "methodName": "deleteDataSource",
+        "signature": "deleteDataSource(organisationId, projectId, dataSourceId)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.dataSourceId"],
+        "purpose": "deleteDataSource",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/canonical-schemas",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/canonicalSchemas.routes.ts",
+      "middleware": ["authenticate"],
+      "serviceContract": {
+        "serviceFile": "server/services/canonicalSchemas.service.ts",
+        "methodName": "listCanonicalSchemas",
+        "signature": "listCanonicalSchemas(organisationId, pagination)",
+        "routeArgs": ["req.user.organisationId", "req.query"],
+        "purpose": "listCanonicalSchemas",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "notes": "Returns both system schemas (isSystem=true) and organisation-specific custom schemas"
+      }
+    },
+    {
+      "path": "/api/canonical-schemas",
+      "method": "POST",
+      "status": "required",
+      "routeFile": "server/routes/canonicalSchemas.routes.ts",
+      "middleware": ["authenticate", "requireRole", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/canonicalSchemas.service.ts",
+        "methodName": "createCanonicalSchema",
+        "signature": "createCanonicalSchema(organisationId, name, schemaDefinition)",
+        "routeArgs": ["req.user.organisationId", "req.body.name", "req.body.schemaDefinition"],
+        "purpose": "createCanonicalSchema",
+        "authRequired": true,
+        "rbac": "admin",
+        "fileUpload": false,
+        "acceptsBody": true
+      }
+    },
+    {
+      "path": "/api/canonical-schemas/:schemaId",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/canonicalSchemas.routes.ts",
+      "middleware": ["authenticate"],
+      "serviceContract": {
+        "serviceFile": "server/services/canonicalSchemas.service.ts",
+        "methodName": "getCanonicalSchema",
+        "signature": "getCanonicalSchema(organisationId, schemaId)",
+        "routeArgs": ["req.user.organisationId", "req.params.schemaId"],
+        "purpose": "getCanonicalSchema",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/canonical-schemas/:schemaId",
+      "method": "PATCH",
+      "status": "required",
+      "routeFile": "server/routes/canonicalSchemas.routes.ts",
+      "middleware": ["authenticate", "requireRole", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/canonicalSchemas.service.ts",
+        "methodName": "updateCanonicalSchema",
+        "signature": "updateCanonicalSchema(organisationId, schemaId, updates)",
+        "routeArgs": ["req.user.organisationId", "req.params.schemaId", "req.body"],
+        "purpose": "updateCanonicalSchema",
+        "authRequired": true,
+        "rbac": "admin",
+        "fileUpload": false,
+        "acceptsBody": true,
+        "sideEffects": ["When isDefault set to true, sets all other schemas with same organisationId and name to isDefault=false"]
+      }
+    },
+    {
+      "path": "/api/canonical-schemas/:schemaId",
+      "method": "DELETE",
+      "status": "required",
+      "routeFile": "server/routes/canonicalSchemas.routes.ts",
+      "middleware": ["authenticate", "requireRole"],
+      "serviceContract": {
+        "serviceFile": "server/services/canonicalSchemas.service.ts",
+        "methodName": "deleteCanonicalSchema",
+        "signature": "deleteCanonicalSchema(organisationId, schemaId)",
+        "routeArgs": ["req.user.organisationId", "req.params.schemaId"],
+        "purpose": "deleteCanonicalSchema",
+        "authRequired": true,
+        "rbac": "admin",
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/field-mappings",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/fieldMappings.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/fieldMappings.service.ts",
+        "methodName": "listFieldMappings",
+        "signature": "listFieldMappings(organisationId, projectId, pagination)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.query"],
+        "purpose": "listFieldMappings",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/field-mappings",
+      "method": "POST",
+      "status": "required",
+      "routeFile": "server/routes/fieldMappings.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/fieldMappings.service.ts",
+        "methodName": "createFieldMapping",
+        "signature": "createFieldMapping(organisationId, projectId, userId, dataSourceId, canonicalSchemaId, name, mappingConfig)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.user.id", "req.body.dataSourceId", "req.body.canonicalSchemaId", "req.body.name", "req.body.mappingConfig"],
+        "purpose": "createFieldMapping",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": true
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/field-mappings/:mappingId",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/fieldMappings.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/fieldMappings.service.ts",
+        "methodName": "getFieldMapping",
+        "signature": "getFieldMapping(organisationId, projectId, mappingId)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.mappingId"],
+        "purpose": "getFieldMapping",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/field-mappings/:mappingId",
+      "method": "PATCH",
+      "status": "required",
+      "routeFile": "server/routes/fieldMappings.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/fieldMappings.service.ts",
+        "methodName": "updateFieldMapping",
+        "signature": "updateFieldMapping(organisationId, projectId, mappingId, updates)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.mappingId", "req.body"],
+        "purpose": "updateFieldMapping",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": true
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/field-mappings/:mappingId",
+      "method": "DELETE",
+      "status": "required",
+      "routeFile": "server/routes/fieldMappings.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/fieldMappings.service.ts",
+        "methodName": "deleteFieldMapping",
+        "signature": "deleteFieldMapping(organisationId, projectId, mappingId)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.mappingId"],
+        "purpose": "deleteFieldMapping",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/deid-configs",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/deIdentificationConfigs.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/deIdentificationConfigs.service.ts",
+        "methodName": "listDeIdentificationConfigs",
+        "signature": "listDeIdentificationConfigs(organisationId, projectId, pagination)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.query"],
+        "purpose": "listDeIdentificationConfigs",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/deid-configs",
+      "method": "POST",
+      "status": "required",
+      "routeFile": "server/routes/deIdentificationConfigs.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/deIdentificationConfigs.service.ts",
+        "methodName": "createDeIdentificationConfig",
+        "signature": "createDeIdentificationConfig(organisationId, projectId, userId, name, rules)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.user.id", "req.body.name", "req.body.rules"],
+        "purpose": "createDeIdentificationConfig",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": true
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/deid-configs/:configId",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/deIdentificationConfigs.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/deIdentificationConfigs.service.ts",
+        "methodName": "getDeIdentificationConfig",
+        "signature": "getDeIdentificationConfig(organisationId, projectId, configId)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.configId"],
+        "purpose": "getDeIdentificationConfig",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/deid-configs/:configId",
+      "method": "PATCH",
+      "status": "required",
+      "routeFile": "server/routes/deIdentificationConfigs.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/deIdentificationConfigs.service.ts",
+        "methodName": "updateDeIdentificationConfig",
+        "signature": "updateDeIdentificationConfig(organisationId, projectId, configId, updates)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.configId", "req.body"],
+        "purpose": "updateDeIdentificationConfig",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": true
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/deid-configs/:configId",
+      "method": "DELETE",
+      "status": "required",
+      "routeFile": "server/routes/deIdentificationConfigs.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/deIdentificationConfigs.service.ts",
+        "methodName": "deleteDeIdentificationConfig",
+        "signature": "deleteDeIdentificationConfig(organisationId, projectId, configId)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.configId"],
+        "purpose": "deleteDeIdentificationConfig",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/processing-jobs",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/processingJobs.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/processingJobs.service.ts",
+        "methodName": "listProcessingJobs",
+        "signature": "listProcessingJobs(organisationId, projectId, pagination)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.query"],
+        "purpose": "listProcessingJobs",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/processing-jobs",
+      "method": "POST",
+      "status": "required",
+      "routeFile": "server/routes/processingJobs.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess", "validateBody"],
+      "serviceContract": {
+        "serviceFile": "server/services/processingJobs.service.ts",
+        "methodName": "createProcessingJob",
+        "signature": "createProcessingJob(organisationId, projectId, userId, dataSourceId, fieldMappingId, deIdentificationConfigId, outputFormat)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.user.id", "req.body.dataSourceId", "req.body.fieldMappingId", "req.body.deIdentificationConfigId", "req.body.outputFormat"],
+        "purpose": "createProcessingJob",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": true,
+        "notes": "Manually triggered per entityContracts.processingJobs. Enforces maxRecordsPerProject limit."
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/processing-jobs/:jobId",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/processingJobs.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/processingJobs.service.ts",
+        "methodName": "getProcessingJob",
+        "signature": "getProcessingJob(organisationId, projectId, jobId)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.jobId"],
+        "purpose": "getProcessingJob",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/processing-jobs/:jobId/cancel",
+      "method": "POST",
+      "status": "required",
+      "routeFile": "server/routes/processingJobs.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/processingJobs.service.ts",
+        "methodName": "cancelProcessingJob",
+        "signature": "cancelProcessingJob(organisationId, projectId, jobId)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.jobId"],
+        "purpose": "cancelProcessingJob",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "acceptsBody": false,
+        "notes": "Action endpoint - no body. Valid from pending or processing states."
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/datasets",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/datasets.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/datasets.service.ts",
+        "methodName": "listDatasets",
+        "signature": "listDatasets(organisationId, projectId, pagination)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.query"],
+        "purpose": "listDatasets",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/datasets/:datasetId",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/datasets.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/datasets.service.ts",
+        "methodName": "getDataset",
+        "signature": "getDataset(organisationId, projectId, datasetId)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.datasetId"],
+        "purpose": "getDataset",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/datasets/:datasetId/download",
+      "method": "GET",
+      "status": "required",
+      "routeFile": "server/routes/datasets.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/datasets.service.ts",
+        "methodName": "downloadDataset",
+        "signature": "downloadDataset(organisationId, projectId, datasetId)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.datasetId"],
+        "purpose": "downloadDataset",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false,
+        "notes": "Returns file stream. exportMethod is download-only per platformConstraints."
+      }
+    },
+    {
+      "path": "/api/projects/:projectId/datasets/:datasetId",
+      "method": "DELETE",
+      "status": "required",
+      "routeFile": "server/routes/datasets.routes.ts",
+      "middleware": ["authenticate", "validateProjectAccess"],
+      "serviceContract": {
+        "serviceFile": "server/services/datasets.service.ts",
+        "methodName": "deleteDataset",
+        "signature": "deleteDataset(organisationId, projectId, datasetId)",
+        "routeArgs": ["req.user.organisationId", "req.params.projectId", "req.params.datasetId"],
+        "purpose": "deleteDataset",
+        "authRequired": true,
+        "rbac": null,
+        "fileUpload": false
+      }
+    }
+  ],
+  "statusEnums": [
+    {
+      "entity": "projects",
+      "statusField": "status",
+      "allowedValues": ["draft", "active", "archived"],
+      "transitions": [
+        {"from": "draft", "to": ["active"]},
+        {"from": "active", "to": ["archived"]},
+        {"from": "archived", "to": ["active"]}
+      ],
+      "semantics": {
+        "draft": "Project created but no successful processing yet",
+        "active": "At least one processing job completed successfully",
+        "archived": "User archived project - can be reactivated"
+      }
+    },
+    {
+      "entity": "dataSources",
+      "statusField": "status",
+      "allowedValues": ["pending", "ready", "error"],
+      "transitions": [
+        {"from": "pending", "to": ["ready", "error"]},
+        {"from": "error", "to": ["pending"]}
+      ],
+      "semantics": {
+        "pending": "Upload in progress or API connection being validated",
+        "ready": "Source data available for processing",
+        "error": "Upload failed or API connection invalid"
+      }
+    },
+    {
+      "entity": "processingJobs",
+      "statusField": "status",
+      "allowedValues": ["pending", "processing", "completed", "failed", "cancelled"],
+      "transitions": [
+        {"from": "pending", "to": ["processing", "cancelled"]},
+        {"from": "processing", "to": ["completed", "failed", "cancelled"]}
+      ],
+      "semantics": {
+        "pending": "Job queued awaiting worker",
+        "processing": "Job actively running",
+        "completed": "All stages completed successfully - dataset produced",
+        "failed": "Processing error - no dataset produced per failureHandlingPrinciples",
+        "cancelled": "User cancelled job"
+      }
+    }
+  ]
+}

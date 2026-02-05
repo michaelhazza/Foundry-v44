@@ -1,0 +1,473 @@
+{
+  "$schema": "scope-manifest-v6",
+  "phase": "mvp",
+
+  "requiredEntities": [
+    "organisations",
+    "users",
+    "projects",
+    "dataSources",
+    "canonicalSchemas",
+    "fieldMappings",
+    "deIdentificationConfigs",
+    "processingJobs",
+    "datasets"
+  ],
+
+  "deferredEntities": [
+    {
+      "name": "webhooks",
+      "reason": "Phase 2: Automation triggers deferred to expansion path"
+    },
+    {
+      "name": "enrichmentPlugins",
+      "reason": "Phase 2: Advanced processing (sentiment, topics, categorisation) deferred"
+    },
+    {
+      "name": "exportDestinations",
+      "reason": "Phase 2: Cloud storage and direct push integrations deferred"
+    },
+    {
+      "name": "subscriptionPlans",
+      "reason": "Phase 2: Usage-based billing deferred to expansion path"
+    }
+  ],
+
+  "scopeExceptions": [
+    {
+      "path": "/health",
+      "method": "GET",
+      "reason": "Framework health check endpoint - always present",
+      "category": "infrastructure"
+    }
+  ],
+
+  "deferralDeclarations": {
+    "webhooks": {
+      "reason": "Phase 2: Automation triggers deferred to expansion path",
+      "database": {
+        "table": "webhooks",
+        "schemaFile": "server/db/schema/webhooks.ts"
+      },
+      "api": {
+        "endpoints": [
+          {"method": "POST", "path": "/api/projects/:projectId/webhooks"},
+          {"method": "GET", "path": "/api/projects/:projectId/webhooks"},
+          {"method": "DELETE", "path": "/api/projects/:projectId/webhooks/:webhookId"}
+        ],
+        "routeFile": "server/routes/webhooks.routes.ts"
+      },
+      "ui": {
+        "pages": [
+          {"path": "/projects/:projectId/webhooks", "componentFile": "client/src/pages/WebhooksPage.tsx"}
+        ]
+      },
+      "services": {
+        "files": ["server/services/webhooks.service.ts"]
+      }
+    },
+    "enrichmentPlugins": {
+      "reason": "Phase 2: Advanced processing deferred",
+      "database": {
+        "table": "enrichmentPlugins",
+        "schemaFile": "server/db/schema/enrichmentPlugins.ts"
+      },
+      "api": {
+        "endpoints": [
+          {"method": "GET", "path": "/api/enrichment-plugins"},
+          {"method": "POST", "path": "/api/projects/:projectId/enrichment-config"}
+        ],
+        "routeFile": "server/routes/enrichment.routes.ts"
+      },
+      "ui": {
+        "pages": [
+          {"path": "/projects/:projectId/enrichment", "componentFile": "client/src/pages/EnrichmentConfigPage.tsx"}
+        ]
+      },
+      "services": {
+        "files": ["server/services/enrichment.service.ts"]
+      }
+    },
+    "exportDestinations": {
+      "reason": "Phase 2: Cloud storage and direct push deferred",
+      "database": {
+        "table": "exportDestinations",
+        "schemaFile": "server/db/schema/exportDestinations.ts"
+      },
+      "api": {
+        "endpoints": [
+          {"method": "POST", "path": "/api/export-destinations"},
+          {"method": "GET", "path": "/api/export-destinations"}
+        ],
+        "routeFile": "server/routes/exportDestinations.routes.ts"
+      },
+      "ui": {
+        "pages": [
+          {"path": "/settings/export-destinations", "componentFile": "client/src/pages/ExportDestinationsPage.tsx"}
+        ]
+      },
+      "services": {
+        "files": ["server/services/exportDestinations.service.ts"]
+      }
+    },
+    "subscriptionPlans": {
+      "reason": "Phase 2: Usage-based billing deferred",
+      "database": {
+        "table": "subscriptionPlans",
+        "schemaFile": "server/db/schema/subscriptionPlans.ts"
+      },
+      "api": {
+        "endpoints": [
+          {"method": "GET", "path": "/api/billing/plans"},
+          {"method": "POST", "path": "/api/billing/subscribe"}
+        ],
+        "routeFile": "server/routes/billing.routes.ts"
+      },
+      "ui": {
+        "pages": [
+          {"path": "/settings/billing", "componentFile": "client/src/pages/BillingPage.tsx"}
+        ]
+      },
+      "services": {
+        "files": ["server/services/billing.service.ts"]
+      }
+    }
+  },
+
+  "entityContracts": {
+    "organisations": {
+      "purpose": "Isolated tenant containing users, projects, sources, and configurations",
+      "businessRules": [
+        "Data is never shared across organisations",
+        "Every query must filter by organisationId",
+        "Organisation name must be unique platform-wide"
+      ],
+      "relationships": [
+        {"entity": "users", "type": "has-many", "description": "An organisation has multiple users"},
+        {"entity": "projects", "type": "has-many", "description": "An organisation contains multiple projects"},
+        {"entity": "canonicalSchemas", "type": "has-many", "description": "Org-specific custom schemas"}
+      ]
+    },
+    "users": {
+      "purpose": "Authenticated individual within an organisation",
+      "businessRules": [
+        "Users belong to exactly one organisation",
+        "Email must be unique across the platform",
+        "Password minimum 8 characters with complexity requirements"
+      ],
+      "relationships": [
+        {"entity": "organisations", "type": "belongs-to", "field": "organisationId"},
+        {"entity": "projects", "type": "has-many", "description": "Users can create projects"},
+        {"entity": "dataSources", "type": "has-many", "description": "Users can upload sources"},
+        {"entity": "processingJobs", "type": "has-many", "description": "Users can trigger jobs"}
+      ]
+    },
+    "projects": {
+      "purpose": "Scoped initiative grouping sources, processing rules, and outputs",
+      "stateField": "status",
+      "states": ["draft", "active", "archived"],
+      "stateTransitions": [
+        {"from": "draft", "to": "active", "trigger": "First processing job completes successfully"},
+        {"from": "active", "to": "archived", "trigger": "User archives project"},
+        {"from": "archived", "to": "active", "trigger": "User reactivates project"}
+      ],
+      "businessRules": [
+        "Each project belongs to exactly one organisation",
+        "Multiple projects can use overlapping data sources",
+        "Processing rules are project-specific even when using same source",
+        "Project name must be unique within organisation"
+      ],
+      "relationships": [
+        {"entity": "organisations", "type": "belongs-to", "field": "organisationId"},
+        {"entity": "dataSources", "type": "many-to-many", "description": "A project draws from one or many reusable sources"},
+        {"entity": "fieldMappings", "type": "has-many", "description": "Project-specific field mapping configs"},
+        {"entity": "deIdentificationConfigs", "type": "has-many", "description": "Project-specific de-id rules"},
+        {"entity": "processingJobs", "type": "has-many", "description": "A project has multiple processing runs"},
+        {"entity": "datasets", "type": "has-many", "description": "A project produces output datasets"}
+      ]
+    },
+    "dataSources": {
+      "purpose": "Origin of raw data - file upload or API connection",
+      "stateField": "status",
+      "states": ["pending", "ready", "error"],
+      "stateTransitions": [
+        {"from": "pending", "to": "ready", "trigger": "File upload completes or API connection validates"},
+        {"from": "pending", "to": "error", "trigger": "Upload fails or API connection invalid"},
+        {"from": "error", "to": "pending", "trigger": "User re-uploads or reconfigures connection"}
+      ],
+      "businessRules": [
+        "Sources are reusable across projects within same organisation",
+        "File uploads cached for 30 days after upload then purged",
+        "MVP supports file uploads and Teamwork Desk API connector",
+        "Each source has a sourceType: fileUpload or apiConnection",
+        "File uploads require filePath, mimeType, sizeBytes",
+        "API connections require provider, apiConfig JSON"
+      ],
+      "relationships": [
+        {"entity": "organisations", "type": "belongs-to", "field": "organisationId"},
+        {"entity": "projects", "type": "many-to-many", "description": "Sources reusable across multiple projects within same org"},
+        {"entity": "fieldMappings", "type": "has-many", "description": "Source-specific field mappings"},
+        {"entity": "processingJobs", "type": "has-many", "description": "Jobs that process this source"}
+      ]
+    },
+    "canonicalSchemas": {
+      "purpose": "Reusable schema defining how heterogeneous data normalises to consistent structure",
+      "businessRules": [
+        "Schemas are versioned - version field required",
+        "System-provided schemas are organisation-agnostic (isSystem=true)",
+        "Custom schemas belong to an organisation",
+        "Schema name must be unique within scope (system or organisation)",
+        "Only one version can be marked isDefault per schema name within scope"
+      ],
+      "relationships": [
+        {"entity": "organisations", "type": "belongs-to", "field": "organisationId", "description": "Null for system schemas"},
+        {"entity": "fieldMappings", "type": "has-many", "description": "Mappings that target this schema"}
+      ]
+    },
+    "fieldMappings": {
+      "purpose": "Configuration mapping source fields to canonical schema fields",
+      "businessRules": [
+        "Each mapping belongs to exactly one project and one source",
+        "Mapping references exactly one canonical schema",
+        "Mapping config is JSON defining source->target field relationships",
+        "Mappings are versioned for reproducibility"
+      ],
+      "relationships": [
+        {"entity": "projects", "type": "belongs-to", "field": "projectId"},
+        {"entity": "dataSources", "type": "belongs-to", "field": "dataSourceId"},
+        {"entity": "canonicalSchemas", "type": "belongs-to", "field": "canonicalSchemaId"}
+      ]
+    },
+    "deIdentificationConfigs": {
+      "purpose": "Configuration defining PII detection and handling rules per project",
+      "businessRules": [
+        "Each config belongs to exactly one project",
+        "Defines which PII classes to detect (names, emails, phones, etc.)",
+        "Defines actions per class: mask, hash, redact, tokenise, drop",
+        "De-identification is irreversible by design",
+        "Config is versioned for audit and reproducibility"
+      ],
+      "relationships": [
+        {"entity": "projects", "type": "belongs-to", "field": "projectId"}
+      ]
+    },
+    "processingJobs": {
+      "purpose": "Batch processing run transforming source data into AI-ready output",
+      "stateField": "status",
+      "states": ["pending", "processing", "completed", "failed", "cancelled"],
+      "stateTransitions": [
+        {"from": "pending", "to": "processing", "trigger": "Worker picks up job"},
+        {"from": "pending", "to": "cancelled", "trigger": "User cancels before start"},
+        {"from": "processing", "to": "completed", "trigger": "All stages complete successfully"},
+        {"from": "processing", "to": "failed", "trigger": "Any stage fails"},
+        {"from": "processing", "to": "cancelled", "trigger": "User cancels during processing"}
+      ],
+      "businessRules": [
+        "Jobs are manually triggered by users (no auto-scheduling in MVP)",
+        "Jobs can be re-run to regenerate datasets with updated config",
+        "Failed jobs do not produce datasets",
+        "Job must snapshot configSnapshot at execution time for reproducibility",
+        "Maximum 100,000 records per job - reject if source exceeds limit"
+      ],
+      "relationships": [
+        {"entity": "projects", "type": "belongs-to", "field": "projectId"},
+        {"entity": "dataSources", "type": "belongs-to", "field": "dataSourceId"},
+        {"entity": "datasets", "type": "has-one", "description": "Successful job produces one dataset"}
+      ]
+    },
+    "datasets": {
+      "purpose": "Output entity produced by a completed processing run",
+      "businessRules": [
+        "Retained until user explicitly deletes",
+        "Each dataset includes traceable lineage of source data and transformations",
+        "Format determined by output config: conversationalJsonl, qaPairs, structuredJson",
+        "Belongs to exactly one processing job"
+      ],
+      "relationships": [
+        {"entity": "projects", "type": "belongs-to", "field": "projectId"},
+        {"entity": "processingJobs", "type": "belongs-to", "field": "processingJobId"},
+        {"entity": "canonicalSchemas", "type": "belongs-to", "field": "canonicalSchemaId"}
+      ],
+      "outputLifecycle": {
+        "regenerationAllowed": true,
+        "regenerationTrigger": "manualOnly",
+        "regenerationOnSourceChange": false,
+        "previousVersionsRetained": true,
+        "lineagePreserved": true
+      }
+    }
+  },
+
+  "platformConstraints": {
+    "multiTenancy": {
+      "model": "organisation-isolated",
+      "isolationField": "organisationId",
+      "rule": "Data is never shared across organisations. Every query must filter by organisationId.",
+      "tenantContainer": {
+        "entity": "organisations",
+        "uiStrategy": "settingsEmbedded",
+        "allowedMutations": ["rename", "viewDetails"],
+        "notes": "Organisation profile editable within Settings page. No dedicated org management page in MVP."
+      }
+    },
+    "limits": [
+      {
+        "name": "maxRecordsPerProject",
+        "value": 100000,
+        "enforcement": "Reject processing job if source record count exceeds limit"
+      },
+      {
+        "name": "maxFileSizeMb",
+        "value": 50,
+        "enforcement": "Reject upload if file exceeds 50MB"
+      }
+    ],
+    "retention": [
+      {
+        "scope": "sourceData",
+        "duration": "30 days",
+        "rule": "Source data cached for 30 days after upload, then purged automatically"
+      },
+      {
+        "scope": "processedDatasets",
+        "duration": "until-deleted",
+        "rule": "Processed datasets retained until user explicitly deletes them"
+      }
+    ],
+    "supportedInputFormats": [
+      {"mime": "text/csv", "label": "CSV", "mvp": true},
+      {"mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "label": "Excel", "mvp": true},
+      {"mime": "application/json", "label": "JSON", "mvp": true}
+    ],
+    "supportedOutputFormats": [
+      {"mime": "application/jsonl", "label": "Conversational JSONL", "mvp": true},
+      {"mime": "application/json", "label": "Q&A Pairs JSON", "mvp": true},
+      {"mime": "application/json", "label": "Structured JSON", "mvp": true}
+    ],
+    "exportMethod": "download-only",
+    "configurationModel": {
+      "approach": "ui-driven",
+      "noUserAuthoredCode": true,
+      "noCustomPerProjectCodePaths": true
+    },
+    "dataSensitivity": {
+      "sensitiveDataClasses": ["PII", "internalIdentifiers", "commercialSensitive"],
+      "allowedActions": ["mask", "hash", "redact", "tokenise", "drop"],
+      "reversibility": "irreversible",
+      "lineageRequired": true,
+      "complianceFrameworks": ["GDPR"]
+    }
+  },
+
+  "userRoles": [
+    {
+      "role": "admin",
+      "description": "Organisation administrator with full access",
+      "capabilities": [
+        "manage-users",
+        "manage-organisation",
+        "manage-projects",
+        "manage-sources",
+        "manage-schemas",
+        "manage-mappings",
+        "manage-deid-configs",
+        "process-data",
+        "export-datasets",
+        "invite-users"
+      ]
+    },
+    {
+      "role": "member",
+      "description": "Standard organisation member with project-level access",
+      "capabilities": [
+        "manage-projects",
+        "manage-sources",
+        "manage-mappings",
+        "manage-deid-configs",
+        "process-data",
+        "export-datasets"
+      ]
+    }
+  ],
+
+  "onboarding": {
+    "model": "invite-only",
+    "firstRunFlow": [
+      {"step": 1, "action": "Create first project", "page": "new-project"},
+      {"step": 2, "action": "Upload a sample file", "page": "project-sources"},
+      {"step": 3, "action": "Automatic column detection and schema suggestions", "page": "source-mapping"},
+      {"step": 4, "action": "Preview de-identification results", "page": "source-preview"},
+      {"step": 5, "action": "Trigger processing", "page": "project-processing"},
+      {"step": 6, "action": "Download AI-ready output", "page": "dataset-export"}
+    ],
+    "successCriteria": "A non-technical user can generate AI-ready data without documentation or support",
+    "targetTime": "under 5 minutes from first upload to clean output"
+  },
+
+  "explicitNonGoals": [
+    "modelTrainingOrInference",
+    "longTermSystemOfRecord",
+    "manualAnnotationWorkflows",
+    "sourceSystemReplacement",
+    "realTimeStreamingProcessing",
+    "dataWarehouse"
+  ],
+
+  "architecturalInvariants": [
+    {
+      "name": "sourceAgnosticProcessing",
+      "rule": "All data sources pass through identical pipeline stages regardless of origin type"
+    },
+    {
+      "name": "schemaFirstNormalisation",
+      "rule": "Output structure is determined by canonical schemas, not source structure"
+    },
+    {
+      "name": "configurationOverCode",
+      "rule": "All user-facing behaviour is defined through UI config, never user-authored code"
+    },
+    {
+      "name": "privacyByDesign",
+      "rule": "De-identification is a first-class feature applied consistently to all processing"
+    },
+    {
+      "name": "traceableLineage",
+      "rule": "Every dataset includes audit trail of source data and applied transformations"
+    }
+  ],
+
+  "productIntent": {
+    "primaryUserProfile": "nonTechnicalBusinessUser",
+    "ahaMoment": "User uploads a file and receives clean, de-identified, structured output",
+    "maxTimeToValueMinutes": 5,
+    "documentationDependency": "none"
+  },
+
+  "supportedUseCases": [
+    "customerSupportAgentEnablement",
+    "salesAgentCoachingSystems",
+    "internalKnowledgeRAG",
+    "evaluationAndTestingDatasets",
+    "operationalIntelligenceExtraction"
+  ],
+
+  "excludedProcessingStages": [
+    "sentimentScoring",
+    "topicExtraction",
+    "autoCategorisation",
+    "vectorEmbeddingGeneration",
+    "metadataEnrichment",
+    "languageTranslation"
+  ],
+
+  "failureHandlingPrinciples": {
+    "partialOutputsAllowed": false,
+    "failedJobsProduceDatasets": false,
+    "errorsExposedToUser": true
+  },
+
+  "performanceIntent": {
+    "mvpOptimisedFor": "clarity-over-throughput",
+    "noRealTimeGuarantees": true
+  }
+}

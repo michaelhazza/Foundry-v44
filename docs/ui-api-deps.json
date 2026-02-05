@@ -1,0 +1,607 @@
+{
+  "$schema": "ui-api-deps-v2",
+  "totalPages": 25,
+  "canonicalPaths": {
+    "apiClient": "client/src/lib/api.ts",
+    "errorBoundary": "client/src/lib/ErrorBoundary.tsx",
+    "appComponent": "client/src/App.tsx"
+  },
+  "pages": [
+    {
+      "filePath": "client/src/pages/LoginPage.tsx",
+      "routePath": "/login",
+      "scope": "required",
+      "authenticated": false,
+      "apiCalls": [
+        {
+          "method": "POST",
+          "path": "/api/auth/login",
+          "required": true,
+          "authRequired": false
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/RegisterPage.tsx",
+      "routePath": "/register",
+      "scope": "required",
+      "authenticated": false,
+      "apiCalls": [
+        {
+          "method": "POST",
+          "path": "/api/auth/register",
+          "required": true,
+          "authRequired": false
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/DashboardPage.tsx",
+      "routePath": "/dashboard",
+      "scope": "required",
+      "authenticated": true,
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/auth/me",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "GET",
+          "path": "/api/projects",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/ProjectsListPage.tsx",
+      "routePath": "/projects",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "manage-projects capability: list and navigate to projects",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/projects",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/NewProjectPage.tsx",
+      "routePath": "/projects/new",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "Onboarding step 1: Create first project. manage-projects capability.",
+      "apiCalls": [
+        {
+          "method": "POST",
+          "path": "/api/projects",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/ProjectDetailPage.tsx",
+      "routePath": "/projects/:projectId",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "manage-projects capability: view, edit, delete project",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/projects/:projectId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/projects/:projectId",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/ProjectSourcesPage.tsx",
+      "routePath": "/projects/:projectId/sources",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "Onboarding step 2: Upload a sample file. manage-sources capability.",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/data-sources",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "POST",
+          "path": "/api/projects/:projectId/data-sources/upload",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "POST",
+          "path": "/api/projects/:projectId/data-sources/api-connection",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/DataSourceDetailPage.tsx",
+      "routePath": "/projects/:projectId/sources/:dataSourceId",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "manage-sources capability: view, edit, delete data source",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/data-sources/:dataSourceId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/projects/:projectId/data-sources/:dataSourceId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/projects/:projectId/data-sources/:dataSourceId",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/FieldMappingsPage.tsx",
+      "routePath": "/projects/:projectId/mappings",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "Onboarding step 3: Automatic column detection and schema suggestions. manage-mappings capability.",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/field-mappings",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "GET",
+          "path": "/api/canonical-schemas",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "POST",
+          "path": "/api/projects/:projectId/field-mappings",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/FieldMappingDetailPage.tsx",
+      "routePath": "/projects/:projectId/mappings/:mappingId",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "manage-mappings capability: view, edit, delete field mapping",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/field-mappings/:mappingId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "GET",
+          "path": "/api/canonical-schemas",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/projects/:projectId/field-mappings/:mappingId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/projects/:projectId/field-mappings/:mappingId",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/DeIdConfigsPage.tsx",
+      "routePath": "/projects/:projectId/deid-configs",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "manage-deid-configs capability: list and create de-identification configurations",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/deid-configs",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "POST",
+          "path": "/api/projects/:projectId/deid-configs",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/DeIdConfigDetailPage.tsx",
+      "routePath": "/projects/:projectId/deid-configs/:configId",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "Onboarding step 4: Preview de-identification results. manage-deid-configs capability.",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/deid-configs/:configId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/projects/:projectId/deid-configs/:configId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/projects/:projectId/deid-configs/:configId",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/ProcessingJobsPage.tsx",
+      "routePath": "/projects/:projectId/processing",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "Onboarding step 5: Trigger processing. process-data capability.",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/processing-jobs",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "POST",
+          "path": "/api/projects/:projectId/processing-jobs",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/data-sources",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/field-mappings",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/deid-configs",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/ProcessingJobDetailPage.tsx",
+      "routePath": "/projects/:projectId/processing/:jobId",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "process-data capability: view job details and cancel",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/processing-jobs/:jobId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "POST",
+          "path": "/api/projects/:projectId/processing-jobs/:jobId/cancel",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/DatasetsPage.tsx",
+      "routePath": "/projects/:projectId/datasets",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "Onboarding step 6: Download AI-ready output. export-datasets capability.",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/datasets",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/DatasetDetailPage.tsx",
+      "routePath": "/projects/:projectId/datasets/:datasetId",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "export-datasets capability: view, download, delete dataset",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/datasets/:datasetId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/datasets/:datasetId/download",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/projects/:projectId/datasets/:datasetId",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/SettingsPage.tsx",
+      "routePath": "/settings",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "manage-organisation capability served here via GET/PATCH /api/organisation. Tenant container management embedded per uiStrategy:settingsEmbedded. User profile update uses userId from /api/auth/me response.",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/auth/me",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/users/:userId",
+          "required": true,
+          "authRequired": true,
+          "dependsOn": "/api/auth/me"
+        },
+        {
+          "method": "GET",
+          "path": "/api/organisation",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/organisation",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/UsersManagementPage.tsx",
+      "routePath": "/settings/users",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "manage-users and invite-users capabilities: list users, invite new users",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/auth/me",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "GET",
+          "path": "/api/users",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "POST",
+          "path": "/api/users",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/UserDetailPage.tsx",
+      "routePath": "/settings/users/:userId",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "manage-users capability: view, edit, delete user",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/users/:userId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/users/:userId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/users/:userId",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/SchemasPage.tsx",
+      "routePath": "/schemas",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "manage-schemas capability: list and create canonical schemas",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/canonical-schemas",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "POST",
+          "path": "/api/canonical-schemas",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/SchemaDetailPage.tsx",
+      "routePath": "/schemas/:schemaId",
+      "scope": "required",
+      "authenticated": true,
+      "notes": "manage-schemas capability: view, edit, delete canonical schema",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/canonical-schemas/:schemaId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/canonical-schemas/:schemaId",
+          "required": true,
+          "authRequired": true
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/canonical-schemas/:schemaId",
+          "required": true,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/WebhooksPage.tsx",
+      "routePath": "/projects/:projectId/webhooks",
+      "scope": "deferred",
+      "authenticated": true,
+      "notes": "Phase 2: Automation triggers. When webhooks feature enabled, all API calls become required.",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/projects/:projectId/webhooks",
+          "required": false,
+          "authRequired": true
+        },
+        {
+          "method": "POST",
+          "path": "/api/projects/:projectId/webhooks",
+          "required": false,
+          "authRequired": true
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/projects/:projectId/webhooks/:webhookId",
+          "required": false,
+          "authRequired": true,
+          "dependsOn": "/api/projects/:projectId/webhooks"
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/EnrichmentConfigPage.tsx",
+      "routePath": "/projects/:projectId/enrichment",
+      "scope": "deferred",
+      "authenticated": true,
+      "notes": "Phase 2: Advanced processing (sentiment, topics, categorisation). When enrichmentPlugins feature enabled, all API calls become required.",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/enrichment-plugins",
+          "required": false,
+          "authRequired": true
+        },
+        {
+          "method": "POST",
+          "path": "/api/projects/:projectId/enrichment-config",
+          "required": false,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/ExportDestinationsPage.tsx",
+      "routePath": "/settings/export-destinations",
+      "scope": "deferred",
+      "authenticated": true,
+      "notes": "Phase 2: Cloud storage and direct push integrations. When exportDestinations feature enabled, all API calls become required.",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/export-destinations",
+          "required": false,
+          "authRequired": true
+        },
+        {
+          "method": "POST",
+          "path": "/api/export-destinations",
+          "required": false,
+          "authRequired": true
+        }
+      ]
+    },
+    {
+      "filePath": "client/src/pages/BillingPage.tsx",
+      "routePath": "/settings/billing",
+      "scope": "deferred",
+      "authenticated": true,
+      "notes": "Phase 2: Usage-based billing. When subscriptionPlans feature enabled, all API calls become required.",
+      "apiCalls": [
+        {
+          "method": "GET",
+          "path": "/api/billing/plans",
+          "required": false,
+          "authRequired": true
+        },
+        {
+          "method": "POST",
+          "path": "/api/billing/subscribe",
+          "required": false,
+          "authRequired": true
+        }
+      ]
+    }
+  ]
+}

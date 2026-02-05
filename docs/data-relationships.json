@@ -1,0 +1,471 @@
+{
+  "$schema": "data-relationships-v2",
+  "tables": [
+    {
+      "name": "organisations",
+      "tenantKey": "none",
+      "columns": [
+        {"name": "id", "type": "uuid", "primary": true},
+        {"name": "name", "type": "string", "unique": true},
+        {"name": "createdAt", "type": "timestamp"},
+        {"name": "updatedAt", "type": "timestamp"},
+        {"name": "deletedAt", "type": "timestamp", "nullable": true}
+      ],
+      "indexes": [
+        {
+          "name": "idx_organisations_name",
+          "columns": ["name"],
+          "unique": true,
+          "rationale": "Enforce platform-wide unique organisation names"
+        }
+      ],
+      "serviceFile": "server/services/organisations.service.ts"
+    },
+    {
+      "name": "users",
+      "tenantKey": "direct",
+      "columns": [
+        {"name": "id", "type": "uuid", "primary": true},
+        {"name": "organisationId", "type": "uuid", "references": "organisations.id"},
+        {"name": "email", "type": "string", "unique": true},
+        {"name": "passwordHash", "type": "string"},
+        {"name": "role", "type": "enum", "values": ["admin", "member"]},
+        {"name": "createdAt", "type": "timestamp"},
+        {"name": "updatedAt", "type": "timestamp"},
+        {"name": "deletedAt", "type": "timestamp", "nullable": true}
+      ],
+      "indexes": [
+        {
+          "name": "idx_users_email",
+          "columns": ["email"],
+          "unique": true,
+          "rationale": "Login lookup by email - globally unique even for soft-deleted users"
+        },
+        {
+          "name": "idx_users_org",
+          "columns": ["organisationId", "deletedAt"],
+          "rationale": "Multi-tenant user listing with soft-delete filter"
+        }
+      ],
+      "requiredFiltering": ["organisationId = :organisationId"],
+      "serviceFile": "server/services/users.service.ts"
+    },
+    {
+      "name": "projects",
+      "tenantKey": "direct",
+      "columns": [
+        {"name": "id", "type": "uuid", "primary": true},
+        {"name": "organisationId", "type": "uuid", "references": "organisations.id"},
+        {"name": "name", "type": "string"},
+        {"name": "status", "type": "enum", "values": ["draft", "active", "archived"]},
+        {"name": "createdByUserId", "type": "uuid", "nullable": true, "references": "users.id"},
+        {"name": "createdAt", "type": "timestamp"},
+        {"name": "updatedAt", "type": "timestamp"},
+        {"name": "deletedAt", "type": "timestamp", "nullable": true}
+      ],
+      "indexes": [
+        {
+          "name": "idx_projects_org_name",
+          "columns": ["organisationId", "name", "deletedAt"],
+          "unique": true,
+          "rationale": "Unique project names within organisation scope"
+        },
+        {
+          "name": "idx_projects_org_status",
+          "columns": ["organisationId", "status", "deletedAt"],
+          "rationale": "Filter projects by status within tenant"
+        },
+        {
+          "name": "idx_projects_created_by",
+          "columns": ["createdByUserId", "deletedAt"],
+          "rationale": "Audit lookup: projects created by user"
+        }
+      ],
+      "requiredFiltering": ["organisationId = :organisationId"],
+      "serviceFile": "server/services/projects.service.ts"
+    },
+    {
+      "name": "dataSources",
+      "tenantKey": "direct",
+      "columns": [
+        {"name": "id", "type": "uuid", "primary": true},
+        {"name": "organisationId", "type": "uuid", "references": "organisations.id"},
+        {"name": "projectId", "type": "uuid", "references": "projects.id"},
+        {"name": "name", "type": "string"},
+        {"name": "sourceType", "type": "enum", "values": ["fileUpload", "apiConnection"]},
+        {"name": "status", "type": "enum", "values": ["pending", "ready", "error"]},
+        {"name": "filePath", "type": "string", "nullable": true},
+        {"name": "mimeType", "type": "string", "nullable": true},
+        {"name": "sizeBytes", "type": "integer", "nullable": true},
+        {"name": "provider", "type": "string", "nullable": true},
+        {"name": "apiConfig", "type": "json", "nullable": true},
+        {"name": "apiConfigVersion", "type": "integer", "nullable": true},
+        {"name": "expiresAt", "type": "timestamp", "nullable": true},
+        {"name": "createdByUserId", "type": "uuid", "nullable": true, "references": "users.id"},
+        {"name": "createdAt", "type": "timestamp"},
+        {"name": "updatedAt", "type": "timestamp"},
+        {"name": "deletedAt", "type": "timestamp", "nullable": true}
+      ],
+      "indexes": [
+        {
+          "name": "idx_datasources_org",
+          "columns": ["organisationId", "deletedAt"],
+          "rationale": "Multi-tenant listing with soft-delete filter"
+        },
+        {
+          "name": "idx_datasources_project",
+          "columns": ["projectId", "deletedAt"],
+          "rationale": "List sources for a project"
+        },
+        {
+          "name": "idx_datasources_project_status",
+          "columns": ["projectId", "status", "deletedAt"],
+          "rationale": "Filter sources by status within project"
+        },
+        {
+          "name": "idx_datasources_expires",
+          "columns": ["expiresAt", "deletedAt"],
+          "rationale": "Retention purge job: find expired sources"
+        },
+        {
+          "name": "idx_datasources_created_by",
+          "columns": ["createdByUserId", "deletedAt"],
+          "rationale": "Audit lookup: sources created by user"
+        }
+      ],
+      "requiredFiltering": ["organisationId = :organisationId"],
+      "serviceFile": "server/services/dataSources.service.ts"
+    },
+    {
+      "name": "canonicalSchemas",
+      "tenantKey": "direct",
+      "columns": [
+        {"name": "id", "type": "uuid", "primary": true},
+        {"name": "organisationId", "type": "uuid", "nullable": true, "references": "organisations.id"},
+        {"name": "name", "type": "string"},
+        {"name": "version", "type": "integer"},
+        {"name": "schemaDefinition", "type": "json"},
+        {"name": "schemaDefinitionVersion", "type": "integer"},
+        {"name": "isSystem", "type": "boolean"},
+        {"name": "isDefault", "type": "boolean"},
+        {"name": "createdAt", "type": "timestamp"},
+        {"name": "updatedAt", "type": "timestamp"},
+        {"name": "deletedAt", "type": "timestamp", "nullable": true}
+      ],
+      "indexes": [
+        {
+          "name": "idx_canonicalschemas_org_name_version",
+          "columns": ["organisationId", "name", "version", "deletedAt"],
+          "unique": true,
+          "rationale": "Unique version per schema name within org scope (null org for system)"
+        },
+        {
+          "name": "idx_canonicalschemas_org",
+          "columns": ["organisationId", "deletedAt"],
+          "rationale": "List schemas for organisation"
+        },
+        {
+          "name": "idx_canonicalschemas_system",
+          "columns": ["isSystem", "deletedAt"],
+          "rationale": "List system-provided schemas"
+        },
+        {
+          "name": "idx_canonicalschemas_org_name_default",
+          "columns": ["organisationId", "name", "isDefault", "deletedAt"],
+          "rationale": "Resolve default schema version for a schema name within scope"
+        }
+      ],
+      "singletonFlags": [
+        {
+          "field": "isDefault",
+          "scope": ["organisationId", "name"],
+          "enforcement": "Service layer: within transaction, set all other isDefault=false for same org+name before setting one to true"
+        }
+      ],
+      "requiredFiltering": ["organisationId = :organisationId OR isSystem = true"],
+      "serviceFile": "server/services/canonicalSchemas.service.ts"
+    },
+    {
+      "name": "fieldMappings",
+      "tenantKey": "indirect",
+      "projectScopeStrategy": "projectIdColumn",
+      "columns": [
+        {"name": "id", "type": "uuid", "primary": true},
+        {"name": "projectId", "type": "uuid", "references": "projects.id"},
+        {"name": "dataSourceId", "type": "uuid", "references": "dataSources.id"},
+        {"name": "canonicalSchemaId", "type": "uuid", "references": "canonicalSchemas.id"},
+        {"name": "name", "type": "string"},
+        {"name": "version", "type": "integer"},
+        {"name": "mappingConfig", "type": "json"},
+        {"name": "mappingConfigVersion", "type": "integer"},
+        {"name": "createdByUserId", "type": "uuid", "nullable": true, "references": "users.id"},
+        {"name": "createdAt", "type": "timestamp"},
+        {"name": "updatedAt", "type": "timestamp"},
+        {"name": "deletedAt", "type": "timestamp", "nullable": true}
+      ],
+      "indexes": [
+        {
+          "name": "idx_fieldmappings_project",
+          "columns": ["projectId", "deletedAt"],
+          "rationale": "List mappings for a project"
+        },
+        {
+          "name": "idx_fieldmappings_datasource",
+          "columns": ["dataSourceId", "deletedAt"],
+          "rationale": "List mappings for a data source"
+        },
+        {
+          "name": "idx_fieldmappings_schema",
+          "columns": ["canonicalSchemaId", "deletedAt"],
+          "rationale": "List mappings targeting a schema"
+        },
+        {
+          "name": "idx_fieldmappings_project_source_version",
+          "columns": ["projectId", "dataSourceId", "canonicalSchemaId", "version", "deletedAt"],
+          "unique": true,
+          "rationale": "Unique version per project+source+schema combination"
+        },
+        {
+          "name": "idx_fieldmappings_created_by",
+          "columns": ["createdByUserId", "deletedAt"],
+          "rationale": "Audit lookup: mappings created by user"
+        }
+      ],
+      "requiredFiltering": [
+        "projects.organisationId = :organisationId",
+        "projectId = :projectId"
+      ],
+      "serviceFile": "server/services/fieldMappings.service.ts"
+    },
+    {
+      "name": "deIdentificationConfigs",
+      "tenantKey": "indirect",
+      "projectScopeStrategy": "projectIdColumn",
+      "columns": [
+        {"name": "id", "type": "uuid", "primary": true},
+        {"name": "projectId", "type": "uuid", "references": "projects.id"},
+        {"name": "name", "type": "string"},
+        {"name": "version", "type": "integer"},
+        {"name": "rules", "type": "json"},
+        {"name": "rulesVersion", "type": "integer"},
+        {"name": "createdByUserId", "type": "uuid", "nullable": true, "references": "users.id"},
+        {"name": "createdAt", "type": "timestamp"},
+        {"name": "updatedAt", "type": "timestamp"},
+        {"name": "deletedAt", "type": "timestamp", "nullable": true}
+      ],
+      "indexes": [
+        {
+          "name": "idx_deidconfigs_project",
+          "columns": ["projectId", "deletedAt"],
+          "rationale": "List de-id configs for a project"
+        },
+        {
+          "name": "idx_deidconfigs_project_version",
+          "columns": ["projectId", "name", "version", "deletedAt"],
+          "unique": true,
+          "rationale": "Unique version per config name within project"
+        },
+        {
+          "name": "idx_deidconfigs_created_by",
+          "columns": ["createdByUserId", "deletedAt"],
+          "rationale": "Audit lookup: configs created by user"
+        }
+      ],
+      "requiredFiltering": [
+        "projects.organisationId = :organisationId",
+        "projectId = :projectId"
+      ],
+      "serviceFile": "server/services/deIdentificationConfigs.service.ts"
+    },
+    {
+      "name": "processingJobs",
+      "tenantKey": "indirect",
+      "projectScopeStrategy": "projectIdColumn",
+      "columns": [
+        {"name": "id", "type": "uuid", "primary": true},
+        {"name": "projectId", "type": "uuid", "references": "projects.id"},
+        {"name": "dataSourceId", "type": "uuid", "references": "dataSources.id"},
+        {"name": "status", "type": "enum", "values": ["pending", "processing", "completed", "failed", "cancelled"]},
+        {"name": "configSnapshot", "type": "json"},
+        {"name": "triggeredBy", "type": "enum", "values": ["user", "system", "scheduler"]},
+        {"name": "triggeredByUserId", "type": "uuid", "nullable": true, "references": "users.id"},
+        {"name": "recordCount", "type": "integer", "nullable": true},
+        {"name": "errorDetails", "type": "json", "nullable": true},
+        {"name": "startedAt", "type": "timestamp", "nullable": true},
+        {"name": "completedAt", "type": "timestamp", "nullable": true},
+        {"name": "createdAt", "type": "timestamp"},
+        {"name": "updatedAt", "type": "timestamp"},
+        {"name": "deletedAt", "type": "timestamp", "nullable": true}
+      ],
+      "indexes": [
+        {
+          "name": "idx_processingjobs_project",
+          "columns": ["projectId", "deletedAt"],
+          "rationale": "List jobs for a project"
+        },
+        {
+          "name": "idx_processingjobs_project_status",
+          "columns": ["projectId", "status", "deletedAt"],
+          "rationale": "Filter jobs by status within project"
+        },
+        {
+          "name": "idx_processingjobs_datasource",
+          "columns": ["dataSourceId", "deletedAt"],
+          "rationale": "List jobs for a data source"
+        },
+        {
+          "name": "idx_processingjobs_triggered_by",
+          "columns": ["triggeredByUserId", "deletedAt"],
+          "rationale": "Audit lookup: jobs triggered by user"
+        }
+      ],
+      "requiredFiltering": [
+        "projects.organisationId = :organisationId",
+        "projectId = :projectId"
+      ],
+      "serviceFile": "server/services/processingJobs.service.ts"
+    },
+    {
+      "name": "datasets",
+      "tenantKey": "indirect",
+      "projectScopeStrategy": "projectIdColumn",
+      "columns": [
+        {"name": "id", "type": "uuid", "primary": true},
+        {"name": "projectId", "type": "uuid", "references": "projects.id"},
+        {"name": "processingJobId", "type": "uuid", "references": "processingJobs.id"},
+        {"name": "canonicalSchemaId", "type": "uuid", "references": "canonicalSchemas.id"},
+        {"name": "name", "type": "string"},
+        {"name": "format", "type": "enum", "values": ["conversationalJsonl", "qaPairs", "structuredJson"]},
+        {"name": "version", "type": "integer"},
+        {"name": "filePath", "type": "string"},
+        {"name": "sizeBytes", "type": "integer"},
+        {"name": "recordCount", "type": "integer"},
+        {"name": "lineage", "type": "json"},
+        {"name": "retentionPolicy", "type": "enum", "values": ["untilDeleted"]},
+        {"name": "createdByUserId", "type": "uuid", "nullable": true, "references": "users.id"},
+        {"name": "createdAt", "type": "timestamp"},
+        {"name": "updatedAt", "type": "timestamp"},
+        {"name": "deletedAt", "type": "timestamp", "nullable": true}
+      ],
+      "indexes": [
+        {
+          "name": "idx_datasets_project",
+          "columns": ["projectId", "deletedAt"],
+          "rationale": "List datasets for a project"
+        },
+        {
+          "name": "idx_datasets_processingjob",
+          "columns": ["processingJobId", "deletedAt"],
+          "rationale": "Find dataset for a processing job"
+        },
+        {
+          "name": "idx_datasets_schema",
+          "columns": ["canonicalSchemaId", "deletedAt"],
+          "rationale": "List datasets using a schema"
+        },
+        {
+          "name": "idx_datasets_project_version",
+          "columns": ["projectId", "name", "version", "deletedAt"],
+          "unique": true,
+          "rationale": "Unique version per dataset name within project"
+        },
+        {
+          "name": "idx_datasets_created_by",
+          "columns": ["createdByUserId", "deletedAt"],
+          "rationale": "Audit lookup: datasets created by user"
+        }
+      ],
+      "requiredFiltering": [
+        "projects.organisationId = :organisationId",
+        "projectId = :projectId"
+      ],
+      "serviceFile": "server/services/datasets.service.ts"
+    }
+  ],
+  "softDeleteCascades": [
+    {
+      "parentEntity": "organisations",
+      "cascadeTargets": [
+        {"table": "users", "foreignKey": "organisationId"},
+        {"table": "projects", "foreignKey": "organisationId"},
+        {"table": "canonicalSchemas", "foreignKey": "organisationId"},
+        {"table": "dataSources", "foreignKey": "organisationId"}
+      ],
+      "executionOrder": 1,
+      "note": "Root cascade. Triggers projects cascade (order 2) which handles indirect descendants."
+    },
+    {
+      "parentEntity": "projects",
+      "cascadeTargets": [
+        {"table": "dataSources", "foreignKey": "projectId"},
+        {"table": "fieldMappings", "foreignKey": "projectId"},
+        {"table": "deIdentificationConfigs", "foreignKey": "projectId"},
+        {"table": "processingJobs", "foreignKey": "projectId"},
+        {"table": "datasets", "foreignKey": "projectId"}
+      ],
+      "executionOrder": 2,
+      "note": "Second-level cascade. Triggers dataSources cascade (order 3) and processingJobs cascade (order 4)."
+    },
+    {
+      "parentEntity": "dataSources",
+      "cascadeTargets": [
+        {"table": "fieldMappings", "foreignKey": "dataSourceId"},
+        {"table": "processingJobs", "foreignKey": "dataSourceId"}
+      ],
+      "executionOrder": 3
+    },
+    {
+      "parentEntity": "processingJobs",
+      "cascadeTargets": [
+        {"table": "datasets", "foreignKey": "processingJobId"}
+      ],
+      "executionOrder": 4
+    },
+    {
+      "parentEntity": "canonicalSchemas",
+      "cascadeTargets": [
+        {"table": "fieldMappings", "foreignKey": "canonicalSchemaId"},
+        {"table": "datasets", "foreignKey": "canonicalSchemaId"}
+      ],
+      "executionOrder": 5
+    }
+  ],
+  "nonCascadingForeignKeys": [
+    {
+      "table": "projects",
+      "foreignKey": "createdByUserId",
+      "references": "users.id",
+      "reason": "Audit trail: deleting a user should not cascade delete projects they created. Orphaned records acceptable."
+    },
+    {
+      "table": "dataSources",
+      "foreignKey": "createdByUserId",
+      "references": "users.id",
+      "reason": "Audit trail: deleting a user should not cascade delete sources they uploaded. Orphaned records acceptable."
+    },
+    {
+      "table": "fieldMappings",
+      "foreignKey": "createdByUserId",
+      "references": "users.id",
+      "reason": "Audit trail: deleting a user should not cascade delete mappings they created. Orphaned records acceptable."
+    },
+    {
+      "table": "deIdentificationConfigs",
+      "foreignKey": "createdByUserId",
+      "references": "users.id",
+      "reason": "Audit trail: deleting a user should not cascade delete configs they created. Orphaned records acceptable."
+    },
+    {
+      "table": "processingJobs",
+      "foreignKey": "triggeredByUserId",
+      "references": "users.id",
+      "reason": "Audit trail: deleting a user should not cascade delete jobs they triggered. Orphaned records acceptable."
+    },
+    {
+      "table": "datasets",
+      "foreignKey": "createdByUserId",
+      "references": "users.id",
+      "reason": "Audit trail: deleting a user should not cascade delete datasets. Orphaned records acceptable."
+    }
+  ]
+}

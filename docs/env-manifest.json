@@ -1,0 +1,62 @@
+{
+  "$schema": "env-manifest-v1",
+  "required": [
+    {
+      "name": "DATABASE_URL",
+      "usage": "PostgreSQL connection string for primary database",
+      "validation": "Must start with postgresql://",
+      "validatedInFile": "server/lib/env.ts",
+      "usedInFiles": ["server/db/index.ts"],
+      "whyRequired": "Core database connectivity required for all operations - multi-tenant data storage"
+    },
+    {
+      "name": "JWT_SECRET",
+      "usage": "JWT signing key for access and refresh tokens",
+      "validation": "Minimum 32 characters, cryptographically random",
+      "validatedInFile": "server/lib/env.ts",
+      "usedInFiles": ["server/lib/auth.ts", "server/middleware/auth.ts"],
+      "whyRequired": "Authentication security - tokens must be cryptographically signed to prevent tampering"
+    },
+    {
+      "name": "APP_URL",
+      "usage": "Canonical application URL for CORS origin and callback URLs",
+      "validation": "Must be a valid URL with scheme (e.g., https://app.example.com). No trailing slash.",
+      "validatedInFile": "server/lib/env.ts",
+      "usedInFiles": ["server/middleware/cors.ts", "server/lib/config.ts"],
+      "whyRequired": "CORS origin must be explicit in production - wildcard is forbidden for security"
+    }
+  ],
+  "conditionallyRequired": [
+    {
+      "name": "ENCRYPTION_KEY",
+      "condition": "Required because this application processes PII data that must be encrypted at rest during the 30-day source retention window. Source files contain sensitive data before de-identification is applied.",
+      "usage": "AES-256-GCM encryption for uploaded source files containing PII",
+      "validation": "Must be exactly 32 bytes (64 hex characters)",
+      "validatedInFile": "server/lib/env.ts",
+      "usedInFiles": ["server/lib/encryption.ts", "server/services/dataSources.service.ts"],
+      "whyRequired": "GDPR compliance - source data containing PII must be encrypted at rest during retention period"
+    }
+  ],
+  "optional": [
+    {
+      "name": "PORT",
+      "default": "5000",
+      "usage": "HTTP server listen port. Production: Express serves SPA + API on this port. Development: Express API runs on 3001 while Vite dev server runs on PORT (5000) with proxy to API."
+    },
+    {
+      "name": "LOG_LEVEL",
+      "default": "info",
+      "usage": "Logging verbosity (debug, info, warn, error)"
+    },
+    {
+      "name": "NODE_ENV",
+      "default": "development",
+      "usage": "Runtime environment (development, production, test)"
+    },
+    {
+      "name": "MAX_UPLOAD_SIZE_MB",
+      "default": "50",
+      "usage": "Maximum file upload size in megabytes - enforced by multer middleware"
+    }
+  ]
+}
